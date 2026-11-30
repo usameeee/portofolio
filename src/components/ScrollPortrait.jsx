@@ -1,10 +1,30 @@
 import { useRef, useEffect, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 
-export default function ScrollPortrait({ src1, src2, t }) {
+export default function ScrollPortrait({ src1, src2, t, lang = 'ar', onOpenDoc }) {
   const containerRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const [isRTL, setIsRTL] = useState(() => typeof document !== 'undefined' && document.body.classList.contains('rtl'));
+
+  const cvLangList = [
+    { code: 'ar', label: 'العربية' },
+    { code: 'fr', label: 'Français' },
+    { code: 'en', label: 'English' },
+    { code: 'tr', label: 'Türkçe' },
+  ];
+
+  const openCvModal = (selectedCode) => {
+    const c = selectedCode || lang || 'fr';
+    if (onOpenDoc) {
+      onOpenDoc({
+        title: 'CV — Oussama Taleb Dahmane',
+        subtitle: t.hero.role1,
+        multiLangBase: '/docs/cv-',
+        docLang: c,
+        downloadName: `CV_Oussama_Taleb_Dahmane_${c}.pdf`,
+      });
+    }
+  };
 
   useEffect(() => {
     const checkSize = () => setIsMobile(window.innerWidth < 1024);
@@ -178,9 +198,47 @@ export default function ScrollPortrait({ src1, src2, t }) {
                 ))}
               </div>
             </div>
-            <a href="/cv.pdf" download="Oussama_Taleb_Dahmane_CV.pdf" className="btn btn-outline" style={{ fontSize: '0.85rem', padding: '0.6rem 1.2rem' }}>
-              {t.about.downloadCV}
-            </a>
+            <div className="about-cv-wrapper" style={{ marginTop: '1.2rem' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.6rem' }}>
+                <a
+                  href={`/docs/cv-${lang}.pdf`}
+                  download={`CV_Oussama_Taleb_Dahmane_${lang}.pdf`}
+                  className="btn btn-outline"
+                  style={{ fontSize: '0.82rem', padding: '0.55rem 1rem' }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginInlineEnd: '5px' }}>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  {t.about.downloadCV} ({lang.toUpperCase()})
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-text"
+                  onClick={() => openCvModal(lang)}
+                  style={{ fontSize: '0.82rem', padding: '0.55rem 0.6rem' }}
+                >
+                  {t.about.previewCV || 'Preview'} ↗
+                </button>
+              </div>
+              <div className="about-cv-pills" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  {t.about.cvLanguages || 'CV'}:
+                </span>
+                {cvLangList.map(item => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className={`attestation-pill ${lang === item.code ? 'active' : ''}`}
+                    onClick={() => openCvModal(item.code)}
+                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </motion.div>
         )}
 
@@ -224,9 +282,45 @@ export default function ScrollPortrait({ src1, src2, t }) {
                 </div>
               ))}
             </div>
-            <a href="/cv.pdf" download="Oussama_Taleb_Dahmane_CV.pdf" className="btn btn-outline">
-              {t.about.downloadCV}
-            </a>
+            <div className="about-cv-wrapper" style={{ marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.8rem' }}>
+                <a
+                  href={`/docs/cv-${lang}.pdf`}
+                  download={`CV_Oussama_Taleb_Dahmane_${lang}.pdf`}
+                  className="btn btn-outline"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginInlineEnd: '6px' }}>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  {t.about.downloadCV} ({lang.toUpperCase()})
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-text"
+                  onClick={() => openCvModal(lang)}
+                  style={{ fontSize: '0.9rem', cursor: 'pointer' }}
+                >
+                  {t.about.previewCV || 'Preview'} ↗
+                </button>
+              </div>
+              <div className="about-cv-pills" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  {t.about.cvLanguages || 'CV'}:
+                </span>
+                {cvLangList.map(item => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className={`attestation-pill ${lang === item.code ? 'active' : ''}`}
+                    onClick={() => openCvModal(item.code)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </motion.div>
         )}
 

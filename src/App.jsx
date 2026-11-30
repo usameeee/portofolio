@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { translations } from './i18n';
 import ScrollPortrait from './components/ScrollPortrait';
 import ExpoGallery from './components/ExpoGallery';
+import Experience from './components/Experience';
+import Education from './components/Education';
+import DocumentViewerModal from './components/DocumentViewerModal';
 import './index.css';
 
 // ---- Photos ----
@@ -57,8 +60,8 @@ const PROJECT_SCREENSHOTS = {
   },
   tourathi: {
     type: 'mobile',
-    images: [],                   // no curated yet — expo shows empty placeholder
-    allImages: tourathiAllImages, // full gallery when user adds files
+    images: tourathiAllImages.slice(0, 6),  // first 6 as curated preview
+    allImages: tourathiAllImages,           // full gallery (26 screens)
   },
   mektby: {
     type: 'web',
@@ -74,25 +77,23 @@ const PROJECT_SCREENSHOTS = {
   },
 };
 
-
+/* ===== HOOK: Scroll fade-up ===== */
 function useScrollFadeUp() {
   useEffect(() => {
-    const observe = () => {
-      const els = document.querySelectorAll('.fade-up');
-      const io = new IntersectionObserver(
-        entries => entries.forEach(e => {
-          if (e.isIntersecting) {
-            e.target.classList.add('visible');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
           }
-        }),
-        { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-      );
-      els.forEach(el => io.observe(el));
-      return io;
-    };
-    const io = observe();
-    return () => io.disconnect();
-  });
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+    const elements = document.querySelectorAll('.fade-up');
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 }
 
 /* ===== NAVBAR ===== */
@@ -111,8 +112,8 @@ function Navbar({ lang, setLang, t, darkMode, setDarkMode }) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const navKeys = ['home', 'about', 'projects', 'skills', 'contact'];
-  const navIds = { home: 'hero', about: 'about', projects: 'projects', skills: 'skills', contact: 'contact' };
+  const navKeys = ['home', 'about', 'experience', 'education', 'projects', 'skills', 'contact'];
+  const navIds = { home: 'hero', about: 'about', experience: 'experience', education: 'education', projects: 'projects', skills: 'skills', contact: 'contact' };
 
   return (
     <>
@@ -196,7 +197,6 @@ function ViewAllScreensBtn({ project, sc }) {
   const [lightbox, setLightbox] = useState(null); // index of open image
   const allImages = sc?.allImages || [];
   const totalCount = allImages.length;
-  if (sc?.type !== 'mobile') return null;
 
   const openLightbox = (i) => { setLightbox(i); };
   const closeLightbox = () => setLightbox(null);
@@ -212,7 +212,9 @@ function ViewAllScreensBtn({ project, sc }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightbox]);
+  }, [lightbox, allImages.length]);
+
+  if (sc?.type !== 'mobile') return null;
 
   return (
     <>
@@ -306,7 +308,7 @@ function ViewAllScreensBtn({ project, sc }) {
   );
 }
 
-function ProjectCard({ project, t, index }) {
+function ProjectCard({ project, _t, index }) {
   const sc = PROJECT_SCREENSHOTS[project.id];
   const previewImages = sc?.images || [];    // curated — shown in expo ticker
   const isEven = index % 2 === 0;
@@ -328,6 +330,11 @@ function ProjectCard({ project, t, index }) {
               Live Link ↗
             </a>
           )}
+          {project.presentationUrl && (
+            <a href={project.presentationUrl} target="_blank" rel="noreferrer" className="btn btn-outline">
+              {project.presentationLabel || 'View Presentation'} ↗
+            </a>
+          )}
           {/* View All Screens button — always visible for mobile app projects */}
           <ViewAllScreensBtn project={project} sc={sc} />
         </div>
@@ -342,31 +349,29 @@ function ProjectCard({ project, t, index }) {
 
 /* ===== PROJECTS ===== */
 function Projects({ t }) {
-  // Temporary: Hide tourathi until photos are available
-  const activeProjects = t.projects.items.filter(p => p.id !== 'tourathi');
+  const activeProjects = t.projects.items;
 
   return (
     <section id="projects">
       <div className="section-header fade-up">
-        <span className="section-label">02. {t.projects.title}</span>
+        <span className="section-label">04. {t.projects.title}</span>
         <h2 className="section-title">{t.projects.subtitle}</h2>
       </div>
       <div className="projects-list">
         {activeProjects.map((project, i) => (
-          <ProjectCard key={project.id} project={project} t={t} index={i} />
+          <ProjectCard key={project.id} project={project} _t={t} index={i} />
         ))}
       </div>
     </section>
   );
 }
 
-
 /* ===== SKILLS ===== */
 function Skills({ t }) {
   return (
     <section id="skills">
       <div className="section-header fade-up">
-        <span className="section-label">03. {t.skills.title}</span>
+        <span className="section-label">05. {t.skills.title}</span>
         <h2 className="section-title">{t.skills.subtitle}</h2>
       </div>
       <div className="skills-grid">
@@ -389,7 +394,7 @@ function Contact({ t }) {
     <section id="contact" className="contact-section">
       <div className="contact-wrapper">
         <div className="section-header fade-up">
-          <span className="section-label">04. {t.contact.title}</span>
+          <span className="section-label">06. {t.contact.title}</span>
           <h2 className="section-title">{t.contact.subtitle}</h2>
         </div>
 
@@ -417,9 +422,17 @@ function Contact({ t }) {
 /* ===== APP ===== */
 export default function App() {
   const [lang, setLang] = useState('ar');
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+  const [activeDoc, setActiveDoc] = useState(null);
+
   const t = translations[lang];
   const isRTL = lang === 'ar';
+
+  const handleOpenDoc = (docConfig) => setActiveDoc(docConfig);
+  const handleCloseDoc = () => setActiveDoc(null);
+  const handleDocLangChange = (code) => {
+    setActiveDoc(prev => prev ? { ...prev, docLang: code } : null);
+  };
 
   useScrollFadeUp();
 
@@ -435,7 +448,15 @@ export default function App() {
       <Navbar lang={lang} setLang={setLang} t={t} darkMode={darkMode} setDarkMode={setDarkMode} />
 
       <main>
-        <ScrollPortrait src1={portrait1} src2={portrait2} t={t} />
+        <ScrollPortrait
+          src1={portrait1}
+          src2={portrait2}
+          t={t}
+          lang={lang}
+          onOpenDoc={handleOpenDoc}
+        />
+        <Experience t={t} lang={lang} onOpenDoc={handleOpenDoc} />
+        <Education t={t} onOpenDoc={handleOpenDoc} />
         <Projects t={t} />
         <Skills t={t} />
         <Contact t={t} />
@@ -444,6 +465,15 @@ export default function App() {
       <footer>
         <p>© {new Date().getFullYear()} Oussama Taleb Dahmane. All rights reserved.</p>
       </footer>
+
+      {/* Global In-App Document Viewer Modal */}
+      <DocumentViewerModal
+        doc={activeDoc}
+        onClose={handleCloseDoc}
+        t={t}
+        currentLang={lang}
+        onDocLangChange={handleDocLangChange}
+      />
     </div>
   );
 }

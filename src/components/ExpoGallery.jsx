@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 
 export default function ExpoGallery({ images, type = 'mobile', title }) {
@@ -172,42 +173,106 @@ function Lightbox({ images, index, onClose, onChange, type, title }) {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [onClose, onChange, images.length]);
 
-  return (
+  // Touch gesture support: swipe down to close, swipe left/right to navigate
+  const touchStart = useRef({ x: 0, y: 0, time: 0 });
+
+  const handleTouchStart = (e) => {
+    touchStart.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      time: Date.now(),
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const deltaX = e.changedTouches[0].clientX - touchStart.current.x;
+    const deltaY = e.changedTouches[0].clientY - touchStart.current.y;
+    const deltaTime = Date.now() - touchStart.current.time;
+
+    // Fast flick or clear vertical swipe down -> close
+    if (deltaY > 60 && Math.abs(deltaY) > Math.abs(deltaX) && deltaTime < 600) {
+      onClose();
+    }
+    // Horizontal swipe -> navigate
+    else if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (deltaX < 0) {
+        onChange(i => Math.min(i + 1, images.length - 1));
+      } else {
+        onChange(i => Math.max(i - 1, 0));
+      }
+    }
+  };
+
+  return createPortal(
     <motion.div
       className="lightbox-overlay"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      transition={{ duration: 0.2 }}
+      onClick={onClose}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      <button className="lightbox-close" onClick={onClose}>✕</button>
+      <button
+        className="lightbox-close"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        aria-label="Close"
+      >
+        ✕
+      </button>
 
       {index > 0 && (
-        <button className="lightbox-arrow left" onClick={() => onChange(i => i - 1)}>‹</button>
+        <button
+          className="lightbox-arrow left"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange(i => i - 1);
+          }}
+          aria-label="Previous"
+        >
+          ‹
+        </button>
       )}
 
       <motion.div
         key={index}
-        initial={{ opacity: 0, scale: 0.94 }}
+        initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.28 }}
+        transition={{ duration: 0.2 }}
         className="lightbox-inner"
+        onClick={onClose}
       >
         <img
           src={images[index]}
           alt={`${title} ${index + 1}`}
           className={type === 'mobile' ? 'lightbox-img-mobile' : 'lightbox-img-web'}
+          onClick={(e) => e.stopPropagation()}
         />
       </motion.div>
 
       {index < images.length - 1 && (
-        <button className="lightbox-arrow right" onClick={() => onChange(i => i + 1)}>›</button>
+        <button
+          className="lightbox-arrow right"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange(i => i + 1);
+          }}
+          aria-label="Next"
+        >
+          ›
+        </button>
       )}
 
-      <div className="lightbox-counter">{index + 1} / {images.length}</div>
-    </motion.div>
+      <div className="lightbox-counter" onClick={(e) => e.stopPropagation()}>
+        {index + 1} / {images.length}
+      </div>
+    </motion.div>,
+    document.body
   );
 }
