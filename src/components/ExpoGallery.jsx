@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 
 export default function ExpoGallery({ images, type = 'mobile', title }) {
-  const trackRef    = useRef(null);
-  const wrapRef     = useRef(null);
-  const rafRef      = useRef(null);
-  const pausedRef   = useRef(false);  // ref so RAF can read latest value
-  const [paused, setPaused]     = useState(false);
+  const trackRef = useRef(null);
+  const wrapRef = useRef(null);
+  const rafRef = useRef(null);
+  const pausedRef = useRef(false);  // ref so RAF can read latest value
+  const [paused, setPaused] = useState(false);
   const [lightbox, setLightbox] = useState(null);
   const inView = useInView(wrapRef, { once: true, margin: '-80px' });
 
@@ -47,13 +47,13 @@ export default function ExpoGallery({ images, type = 'mobile', title }) {
   const onMouseDown = (e) => {
     isDragging.current = true;
     pauseFor(5000);
-    dragStartX.current    = e.pageX - trackRef.current.getBoundingClientRect().left;
+    dragStartX.current = e.pageX - trackRef.current.getBoundingClientRect().left;
     dragScrollLeft.current = trackRef.current.scrollLeft;
     trackRef.current.style.cursor = 'grabbing';
   };
   const onMouseMove = (e) => {
     if (!isDragging.current) return;
-    const x    = e.pageX - trackRef.current.getBoundingClientRect().left;
+    const x = e.pageX - trackRef.current.getBoundingClientRect().left;
     const walk = (x - dragStartX.current) * 1.8;
     trackRef.current.scrollLeft = dragScrollLeft.current - walk;
   };
@@ -166,7 +166,7 @@ function Lightbox({ images, index, onClose, onChange, type, title }) {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') onChange(i => Math.min(i + 1, images.length - 1));
-      if (e.key === 'ArrowLeft')  onChange(i => Math.max(i - 1, 0));
+      if (e.key === 'ArrowLeft') onChange(i => Math.max(i - 1, 0));
     };
     window.addEventListener('keydown', onKey);
     return () => {
